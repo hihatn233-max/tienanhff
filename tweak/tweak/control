@@ -1,0 +1,9 @@
+Package: com.tienanh.ffesp
+Name: FF ESP
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: Free Fire iOS ESP + AIM (resolve runtime)
+Maintainer: tienanhfx
+Author: tienanhfx
+Section: Tweaks
+Depends: firmware (>= 15.0)
