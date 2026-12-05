@@ -1,0 +1,44 @@
+name: build-ff-ipa
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Theos
+        run: |
+          export THEOS=$HOME/theos
+          bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)" || true
+          echo "THEOS=$HOME/theos" >> $GITHUB_ENV
+          echo "$HOME/theos/bin" >> $GITHUB_PATH
+          
+      - name: Build Tweak
+        run: |
+          cd tweak
+          make FINALPACKAGE=1
+          cp .theos/obj/ffesp.dylib ../ffesp.dylib
+          
+      - name: Install zsign + lief
+        run: |
+          brew install zsign || true
+          python3 -m pip install --user lief || true
+          
+      - name: Fetch IPA & Inject
+        env:
+          FF_IPA_URL: ${{ secrets.FF_IPA_URL }}
+          P12_BASE64: ${{ secrets.P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          MOBILEPROVISION_BASE64: ${{ secrets.MOBILEPROVISION_BASE64 }}
+        run: |
+          curl -fL -o input.ipa "$FF_IPA_URL"
+          chmod +x scripts/inject.sh
+          bash scripts/inject.sh ffesp.dylib input.ipa FreeFire-ESP
+          
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FreeFire-ESP-IPA
+          path: "*.ipa"
